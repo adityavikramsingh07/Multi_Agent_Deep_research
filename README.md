@@ -1,200 +1,106 @@
-# 🔍 Agentic Deep Researcher
+# Multi-Agent Deep Research
 
-A **multi-agent deep research system** powered by [CrewAI](https://www.crewai.com/), [LinkUp](https://www.linkup.so/) deep web search, and a local [Ollama](https://ollama.com/) LLM. It runs three specialized AI agents in sequence to search the web, analyze findings, and produce a well-structured research report — all from a single query.
+[![Tests](https://github.com/adityavikramsingh07/Multi_Agent_Deep_research/actions/workflows/tests.yml/badge.svg)](https://github.com/adityavikramsingh07/Multi_Agent_Deep_research/actions/workflows/tests.yml)
 
-The project offers **two interfaces**:
+Ask a question. Three AI agents search the web, check the facts against each other and write a report. Every source in the report is a page that was really found. Runs with a free model on your own computer.
 
-| Interface | File | Description |
-|-----------|------|-------------|
-| **Streamlit Web App** | `app.py` | Interactive chat UI in the browser |
-| **MCP Server** | `server.py` | Exposes the research pipeline as a tool for AI-powered editors (Cursor, VS Code Copilot, etc.) via the Model Context Protocol |
-
----
-
-## Architecture & Workflow
-
-```
-┌─────────────┐
-│  User Query  │
-└──────┬──────┘
-       │
-       ▼
-┌──────────────────────────────────────────────────────────┐
-│                    CrewAI Pipeline (Sequential)           │
-│                                                          │
-│  ┌──────────────┐   ┌──────────────────┐   ┌──────────┐ │
-│  │ Web Searcher │──▶│ Research Analyst  │──▶│ Technical│ │
-│  │   (Agent 1)  │   │    (Agent 2)     │   │  Writer  │ │
-│  │              │   │                  │   │ (Agent 3)│ │
-│  └──────┬───────┘   └────────┬─────────┘   └────┬─────┘ │
-│         │                    │                   │       │
-│    LinkUp API          Fact-checking &      Markdown     │
-│    Deep Search         Pattern Analysis     Report       │
-└──────────────────────────────────────────────────────────┘
-       │
-       ▼
-┌──────────────┐
-│ Final Report │  (with citations & source URLs)
-└──────────────┘
+```mermaid
+flowchart LR
+    Q([Question]) --> F[First search]
+    F --> A1[Web Searcher<br>finds facts]
+    A1 --> A2[Research Analyst<br>checks them]
+    A2 --> A3[Technical Writer<br>writes the report]
+    A3 --> C[Source check]
+    C --> R([Report])
+    B[(Source book<br>numbered pages)]
+    F -.-> B
+    A1 -. up to 6 searches .-> B
+    A2 -.-> B
+    B -.-> C
 ```
 
-### Step-by-step Workflow
+## Start it
 
-1. **User submits a research query** — through the Streamlit chat UI (`app.py`) or via the MCP tool (`server.py`).
-
-2. **Agent 1 — Web Searcher**
-   - Receives the user query.
-   - Formulates optimized search queries and calls the **LinkUp Search Tool** to retrieve results from the web.
-   - Supports `standard` and `deep` search depths.
-   - Passes raw search results (including source URLs) to the Research Analyst.
-
-3. **Agent 2 — Research Analyst**
-   - Receives the raw search results from Agent 1.
-   - Analyzes the information, identifies patterns, and extracts key insights.
-   - Can **delegate back** to the Web Searcher for additional fact-checking or verification searches.
-   - Produces a structured analysis with verified facts and source links.
-   - Passes the structured analysis to the Technical Writer.
-
-4. **Agent 3 — Technical Writer**
-   - Receives the structured analysis from Agent 2.
-   - Produces a clear, comprehensive, well-organized markdown response.
-   - Includes proper citations with source URLs.
-   - Returns the final report to the user.
-
-5. **Result delivered** — The finished research report is displayed in the Streamlit chat or returned via MCP.
-
----
-
-## Key Components
-
-### `agents.py` — Core Research Pipeline
-
-| Component | Purpose |
-|-----------|---------|
-| `get_llm_client()` | Initializes the local LLM (`deepseek-r1:7b` via Ollama at `http://localhost:11434`) |
-| `LinkUpSearchTool` | Custom CrewAI tool that wraps the LinkUp SDK to perform web searches |
-| `create_research_crew()` | Configures the three agents, their tasks, and assembles them into a sequential CrewAI `Crew` |
-| `run_research()` | Entry point — creates the crew, kicks off execution, and returns the raw result |
-
-### `app.py` — Streamlit Web Interface
-
-- Provides a chat-based UI for submitting research queries.
-- Sidebar for entering the **LinkUp API Key** (stored in session state and set as an environment variable).
-- Displays conversation history with user/assistant messages.
-- Calls `run_research()` on each user query.
-
-### `server.py` — MCP Server
-
-- Exposes the research pipeline as an MCP tool named `crew_research`.
-- Runs over **stdio** transport, making it compatible with AI editors like Cursor or VS Code.
-- Allows any MCP-compatible client to invoke the full multi-agent research pipeline with a single function call.
-
----
-
-## Prerequisites
-
-- **Python** ≥ 3.11
-- **Ollama** installed and running locally with the `deepseek-r1:7b` model pulled:
-  ```bash
-  ollama pull deepseek-r1:7b
-  ```
-- **LinkUp API Key** — [sign up here](https://app.linkup.so/sign-up) to get a free key.
-
----
-
-## Installation
-
-1. **Clone the repository**
-   ```bash
-   git clone <repository-url>
-   cd Multi-Agent-deep-researcher-mcp-windows-linux
-   ```
-
-2. **Install dependencies** (using [uv](https://docs.astral.sh/uv/) or pip)
-
-   With `uv`:
-   ```bash
-   uv sync
-   ```
-
-   With `pip`:
-   ```bash
-   pip install -e .
-   ```
-
-3. **Create a `.env` file** (optional — the Streamlit UI also lets you enter the key at runtime):
-   ```
-   LINKUP_API_KEY=your_linkup_api_key_here
-   ```
-
----
-
-## Usage
-
-### Option 1: Streamlit Web App
+You need Python 3.10 to 3.13.
 
 ```bash
-streamlit run app.py
+git clone https://github.com/adityavikramsingh07/Multi_Agent_Deep_research.git
+cd Multi_Agent_Deep_research
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
 ```
 
-1. Open the URL shown in the terminal (usually `http://localhost:8501`).
-2. Enter your **LinkUp API Key** in the sidebar.
-3. Type a research query in the chat box and press Enter.
-4. Wait for the three-agent pipeline to complete — the final report appears in the chat.
+Then get a model. The free way is [Ollama](https://ollama.com):
 
-### Option 2: MCP Server (for AI Editors)
-
-Run the server directly:
 ```bash
-python server.py
+ollama pull qwen2.5:3b
 ```
 
-Or configure it in your editor's MCP settings. For example, in **Cursor** (`.cursor/mcp.json`):
+Now use it in one of three ways:
+
+| Way | Command |
+|---|---|
+| Web page | `streamlit run app.py` |
+| Terminal | `python -m researcher "What is the Model Context Protocol?"` |
+| In an AI editor | See below |
+
+Without a model, the web page still opens and shows the search results.
+
+## Settings
+
+All settings are optional. Copy `.env.example` to `.env`.
+
+| Name | Use |
+|---|---|
+| `LLM_MODEL` | For example `ollama/llama3.2`, or `openai/<name>` for a service with an OpenAI-style API |
+| `LLM_BASE_URL`, `LLM_API_KEY` | Address and key of that service |
+| `LINKUP_API_KEY` | Searches the whole web with [LinkUp](https://www.linkup.so). Without it, Wikipedia is used |
+
+Larger models write clearly better reports. The model must support tool calls, or it can only work with the first search.
+
+## Use it in an AI editor (MCP)
+
+`server.py` offers one tool, `deep_research`, over the [Model Context Protocol](https://modelcontextprotocol.io). In Cursor, add this to `.cursor/mcp.json`:
 
 ```json
 {
   "mcpServers": {
-    "crew_research": {
-      "command": "uv",
-      "args": [
-        "--directory",
-        "/path/to/Multi-Agent-deep-researcher-mcp-windows-linux",
-        "run",
-        "server.py"
-      ],
-      "env": {
-        "LINKUP_API_KEY": "your_linkup_api_key_here"
-      }
+    "deep-research": {
+      "command": "/path/to/Multi_Agent_Deep_research/.venv/bin/python",
+      "args": ["/path/to/Multi_Agent_Deep_research/server.py"]
     }
   }
 }
 ```
 
-Once configured, the `crew_research` tool is available to the AI assistant inside the editor.
+## How the sources stay honest
 
----
+Language models like to invent links. So the agents never write one:
 
-## Tech Stack
+1. Every page that a search finds goes into a "source book" and gets a number.
+2. The agents see the numbers and cite them, for example `[2]`.
+3. At the end, plain code removes numbers that do not exist and adds the list of sources.
+4. The first search always happens in code. A weak model cannot skip it and answer from memory.
 
-| Technology | Role |
-|------------|------|
-| [CrewAI](https://www.crewai.com/) | Multi-agent orchestration framework |
-| [LinkUp SDK](https://www.linkup.so/) | Deep web search API |
-| [Ollama](https://ollama.com/) + DeepSeek R1 7B | Local LLM inference |
-| [Streamlit](https://streamlit.io/) | Web-based chat interface |
-| [MCP (Model Context Protocol)](https://modelcontextprotocol.io/) | Tool server for AI editors |
-| [Pydantic](https://docs.pydantic.dev/) | Input validation for tools |
+This proves that a page exists and was read. It does not prove that the agent understood it, so open the sources for anything important.
 
----
-
-## Project Structure
+## Files
 
 ```
-├── agents.py        # CrewAI agents, tasks, tools, and research pipeline
-├── app.py           # Streamlit chat interface
-├── server.py        # MCP server exposing the research tool
-├── pyproject.toml   # Project metadata and dependencies
-└── README.md        # This file
+app.py                  web page
+server.py               MCP server
+researcher/search.py    LinkUp, Wikipedia and the source book
+researcher/crew.py      the three agents, their tasks and the source check
+tests/                  run them with: python -m pytest
 ```
 
----
+The tests start a small stand-in for a model server, so the whole crew runs without a real model. On GitHub, a second job writes a full report with a real model.
+
+## Credits
+
+This started from the [Multi-Agent deep researcher](https://github.com/patchy631/ai-engineering-hub/tree/main/Multi-Agent-deep-researcher-mcp-windows-linux) in **AI Engineering Hub by patchy631** (MIT License). The idea of the three agents, CrewAI and LinkUp come from there.
+
+I added the source book and source check, Wikipedia search without a key, any model instead of one fixed model, the search limit, clear errors, the terminal command, a new web page and the tests.
+
+Aditya Singh · [GitHub](https://github.com/adityavikramsingh07) · adityavsingh95@gmail.com · [MIT License](LICENSE)

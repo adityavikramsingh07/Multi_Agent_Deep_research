@@ -1,0 +1,42 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+
+  # A full report with a real model and the real Wikipedia.
+  # It needs other people's servers, so a failure here does not fail the project.
+  real-report:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q -k real
+        env:
+          LIVE_TESTS: "1"
+      - run: curl -fsSL https://ollama.com/install.sh | sh
+      - run: ollama pull qwen2.5:3b
+      - run: python -m researcher "How do solid-state batteries differ from lithium-ion batteries?" | tee report.md
+        shell: bash
+      - run: grep -q "## Sources" report.md
