@@ -146,9 +146,10 @@ def finish(text: str, book: SourceBook) -> Report:
     def keep(match: re.Match) -> str:
         numbers = [int(n) for n in match.group(1).split(",") if 1 <= int(n) <= len(book.pages)]
         used.update(numbers)
-        return "".join(f"[{n}]" for n in numbers)
+        space = match.group(0)[: match.group(0).index("[")] if numbers else ""
+        return space + "".join(f"[{n}]" for n in numbers)
 
-    text = re.sub(r"\s?\[(\d+(?:\s*,\s*\d+)*)\](?!\()", lambda m: " " + kept if (kept := keep(m)) else "", text)
+    text = re.sub(r"\s?\[(\d+(?:\s*,\s*\d+)*)\](?!\()", keep, text)
     text = re.sub(r"\] \[(?=\d+\])", "][", text)  # [1] [2] becomes [1][2]
     return Report(text.strip(), [(n, book.pages[n - 1]) for n in sorted(used)], book.queries)
 
