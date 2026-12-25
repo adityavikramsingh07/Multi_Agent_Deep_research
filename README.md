@@ -57,7 +57,11 @@ All settings are optional. Copy `.env.example` to `.env`.
 | `LLM_BASE_URL`, `LLM_API_KEY` | Address and key of that service |
 | `LINKUP_API_KEY` | Searches the whole web with [LinkUp](https://www.linkup.so). Without it, Wikipedia is used |
 
-Larger models write clearly better reports. The model must support tool calls, or it can only work with the first search.
+Tips for a better report:
+
+- Larger models write clearly better reports, and they cite after each fact. A 3B model takes about three minutes on a normal CPU and often puts its sources at the end.
+- Give Ollama more room to read. Set `OLLAMA_CONTEXT_LENGTH=8192` before you start it, or it cuts off long search results.
+- The model must support tool calls, or it can only work with the first search.
 
 ## Use it in an AI editor (MCP)
 
@@ -95,7 +99,7 @@ researcher/crew.py      the three agents, their tasks and the source check
 tests/                  run them with: python -m pytest
 ```
 
-The tests start a small stand-in for a model server, so the whole crew runs without a real model. On GitHub, a second job writes a full report with a real model.
+The tests start a small stand-in for a model server, so the whole crew runs without a real model. A second job on GitHub writes a full report with Ollama. Start it by hand on the Actions page.
 
 ## Credits
 

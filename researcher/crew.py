@@ -138,7 +138,9 @@ def build_crew(question: str, first_results: str, book: SourceBook, model, on_pr
 
 def finish(text: str, book: SourceBook) -> Report:
     """Removes source numbers that do not exist and collects the ones that do."""
-    text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL)
+    text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
+    # Small models like to put the whole report into a code block.
+    text = re.sub(r"^```(?:markdown|md)?[ \t]*\n(.*?)\n```", r"\1", text, count=1, flags=re.DOTALL)
     used: set[int] = set()
 
     def keep(match: re.Match) -> str:

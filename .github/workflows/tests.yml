@@ -3,6 +3,7 @@ name: tests
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -20,10 +21,10 @@ jobs:
       - run: python -m pytest -q
 
   # A full report with a real model and the real Wikipedia.
-  # It needs other people's servers, so a failure here does not fail the project.
+  # Start it by hand on the Actions page: tests -> Run workflow.
   real-report:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    continue-on-error: true
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4

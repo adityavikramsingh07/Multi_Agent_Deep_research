@@ -64,6 +64,14 @@ def test_invented_source_numbers_are_removed():
     assert report.markdown().endswith("- [2] [Lithium-ion battery](https://example.org/lithium)")
 
 
+def test_report_in_a_code_block_is_unpacked():
+    book = SourceBook(fake_search)
+    book.look_up("q")
+    assert finish("```markdown\n# Title\n\nSolid [1].\n```\n[2]", book).text == "# Title\n\nSolid [1].\n[2]"
+    code = "Run this:\n```python\nprint()\n```"
+    assert finish(code, book).text == code
+
+
 def test_only_cited_pages_are_listed():
     book = SourceBook(fake_search)
     book.look_up("q")
